@@ -1,6 +1,6 @@
 import { BrowserRouter, NavLink, Routes, Route } from "react-router-dom";
 import { Overview, Explore, Insights, Predict, Assistant, Compare, About } from "./pages";
-import "./app.css";
+import "./App.css";
 
 const pages = [
   ["/", "Overview", <Overview />],
