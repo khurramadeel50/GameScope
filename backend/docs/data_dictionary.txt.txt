@@ -1,0 +1,11 @@
+GameScope data dictionary
+Source: Video Game Sales with Ratings (Kaggle), data up to December 2016.
+Name: game title. Platform: console or PC. Year_of_Release: release year.
+Genre: game category. Publisher: company that released the game.
+NA_Sales, EU_Sales, JP_Sales, Other_Sales: regional sales in millions of copies.
+Global_Sales: total sales in millions of copies.
+Critic_Score: Metacritic critic score, 0 to 100.
+User_Score: Metacritic user score, 0 to 10.
+Critic_Count, User_Count: number of reviews.
+Developer: studio that made the game. Rating: ESRB age rating.
+Limitations: many scores are missing and marketing budget is not included.

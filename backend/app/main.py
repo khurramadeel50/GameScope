@@ -73,3 +73,20 @@ def predict(game: Game):
 @app.get("/metrics")
 def metrics():
     return json.loads((BASE / "models/metrics.json").read_text())
+
+
+from dotenv import load_dotenv
+from .rag import answer
+load_dotenv(BASE / ".env")
+
+class Question(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+
+@app.post("/chat")
+def chat(q: Question):
+    text = q.question.lower()
+    genre = next((g for g in df.Genre.unique() if g.lower() in text), "")
+    d = subset(genre=genre)
+    facts = (f"Scope: {genre or 'all genres'}. Total sales: {d.Global_Sales.sum():.1f} million. "
+             f"Top games: {d.groupby('Name').Global_Sales.sum().nlargest(5).round(2).to_dict()}")
+    return answer(q.question, facts)
