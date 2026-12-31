@@ -1,0 +1,275 @@
+import { useEffect, useState } from "react";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
+import { api } from "./api";
+
+// Loads data from the backend whenever the path changes
+function useApi(path) {
+  const [state, setState] = useState({});
+  useEffect(() => {
+    let active = true;
+    api(path)
+      .then(data => active && setState({ data }))
+      .catch(e => active && setState({ error: e.message }));
+    return () => { active = false; };
+  }, [path]);
+  return state;
+}
+
+function Status({ error }) {
+  return <p>{error ? `${error}. Check that the backend is running.` : "Loading..."}</p>;
+}
+
+function Chart({ title, data, x, y, line }) {
+  const Box = line ? LineChart : BarChart;
+  return (
+    <section>
+      <h2>{title}</h2>
+      <ResponsiveContainer width="100%" height={300}>
+        <Box data={data}>
+          <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey={x} {...(line ? {} : { interval: 0, angle: -35, textAnchor: "end", height: 110 })} />
+          <YAxis />
+          <Tooltip />
+          {line ? <Line dataKey={y} stroke="#4f46e5" dot={false} /> : <Bar dataKey={y} fill="#4f46e5" />}
+        </Box>
+      </ResponsiveContainer>
+    </section>
+  );
+}
+
+function Table({ rows }) {
+  const cols = ["Name", "Platform", "Year_of_Release", "Genre", "Publisher", "Global_Sales"];
+  return (
+    <div className="scroll">
+      <table>
+        <thead><tr>{cols.map(c => <th key={c}>{c.replaceAll("_", " ")}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r, i) => <tr key={i}>{cols.map(c => <td key={c}>{r[c] ?? "-"}</td>)}</tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Overview() {
+  const { data, error } = useApi("/dashboard");
+  if (!data) return <Status error={error} />;
+  const topRegion = [...data.regions].sort((a, b) => b.sales - a.sales)[0];
+  const labels = { games: "Games", sales: "Sales (million copies)", platforms: "Platforms", genres: "Genres" };
+  return (
+    <>
+      <h1>Video game market overview</h1>
+      <div className="cards">
+        {Object.entries(data.kpis).map(([k, v]) => (
+          <div key={k}><span>{labels[k]}</span><strong>{v.toLocaleString()}</strong></div>
+        ))}
+      </div>
+      <h2>Key findings</h2>
+      <ul>
+        <li>Best-selling genre: {data.by_genre[0].Genre}</li>
+        <li>Leading publisher: {data.publishers[0].Publisher}</li>
+        <li>Largest sales region: {topRegion.region.replace("_Sales", "")}</li>
+      </ul>
+      <Chart title="Top publishers" data={data.publishers} x="Publisher" y="Global_Sales" />
+    </>
+  );
+}
+
+export function Explore() {
+  const options = useApi("/filters").data;
+  const [filters, setFilters] = useState({ genre: "", platform: "", publisher: "", year: "" });
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("Global_Sales");
+  const [page, setPage] = useState(1);
+  const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+  const summary = useApi(`/dashboard?${query}`).data;
+  const list = useApi(`/games?search=${encodeURIComponent(search)}&sort=${sort}&page=${page}`);
+  if (!options || !summary) return <Status error={list.error} />;
+  const select = (key, column) => (
+    <select value={filters[key]} onChange={e => setFilters({ ...filters, [key]: e.target.value })}>
+      <option value="">All {key}s</option>
+      {options[column].map(o => <option key={o}>{o}</option>)}
+    </select>
+  );
+  return (
+    <>
+      <h1>Explore the data</h1>
+      <div className="row">
+        {select("genre", "Genre")}{select("platform", "Platform")}
+        {select("publisher", "Publisher")}{select("year", "Year_of_Release")}
+      </div>
+      <p>{summary.kpis.games} games, {summary.kpis.sales} million copies</p>
+      <h2>Top games for these filters</h2>
+      {summary.top_games.length ? <Table rows={summary.top_games} /> : <p>No games match. Change a filter.</p>}
+      <h2>Search all games</h2>
+      <div className="row">
+        <input placeholder="Game name" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+        <select value={sort} onChange={e => { setSort(e.target.value); setPage(1); }}>
+          <option value="Global_Sales">Sort by sales</option>
+          <option value="Year_of_Release">Sort by year</option>
+          <option value="Critic_Score">Sort by critic score</option>
+        </select>
+      </div>
+      {list.data && (
+        <>
+          <Table rows={list.data.rows} />
+          <div className="row">
+            <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <span>Page {page} of {Math.max(1, Math.ceil(list.data.total / 20))}</span>
+            <button disabled={page * 20 >= list.data.total} onClick={() => setPage(page + 1)}>Next</button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+export function Insights() {
+  const { data, error } = useApi("/dashboard");
+  if (!data) return <Status error={error} />;
+  return (
+    <>
+      <h1>Insights</h1>
+      <Chart title="Sales by release year" data={data.trend} x="Year_of_Release" y="sales" line />
+      <p>The dataset ends in 2016, so the latest years are incomplete.</p>
+      <Chart title="Releases by year" data={data.trend} x="Year_of_Release" y="releases" line />
+      <Chart title="Sales by genre" data={data.by_genre} x="Genre" y="Global_Sales" />
+      <Chart title="Sales by region" data={data.regions} x="region" y="sales" />
+    </>
+  );
+}
+
+export function Predict() {
+  const options = useApi("/filters").data;
+  const metrics = useApi("/metrics").data;
+  const [game, setGame] = useState({ Platform: "PS4", Genre: "Action", Publisher: "Ubisoft", Rating: "M", Year_of_Release: 2015, Critic_Score: "80" });
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  if (!options) return <Status />;
+  const change = key => e => { setGame({ ...game, [key]: e.target.value }); setResult(null); };
+  const select = (key, list) => (
+    <label>{key.replaceAll("_", " ")}
+      <select value={game[key]} onChange={change(key)}>{list.map(o => <option key={o}>{o}</option>)}</select>
+    </label>
+  );
+  async function run() {
+    setError("");
+    try {
+      setResult(await api("/predict", {
+        ...game,
+        Year_of_Release: Number(game.Year_of_Release),
+        Critic_Score: game.Critic_Score === "" ? null : Number(game.Critic_Score),
+      }));
+    } catch (e) { setError(e.message); }
+  }
+  return (
+    <>
+      <h1>Estimate global sales</h1>
+      <div className="row">
+        {select("Platform", options.Platform)}
+        {select("Genre", options.Genre)}
+        {select("Publisher", options.Publisher)}
+        {select("Rating", ["E", "E10+", "T", "M", "Unknown"])}
+        {select("Year_of_Release", options.Year_of_Release)}
+        <label>Critic score (0 to 100, optional)
+          <input type="number" min="0" max="100" value={game.Critic_Score} onChange={change("Critic_Score")} />
+        </label>
+      </div>
+      <button onClick={run}>Predict sales</button>
+      {error && <p>{error}</p>}
+      {result && <p><strong>{result.global_sales_millions} million copies</strong><br />{result.note}</p>}
+      {metrics && (
+        <>
+          <h2>How accurate is the model?</h2>
+          <table>
+            <thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th></tr></thead>
+            <tbody>
+              {Object.entries(metrics).map(([name, m]) => (
+                <tr key={name}><td>{name}</td><td>{m.MAE.toFixed(3)}</td><td>{m.RMSE.toFixed(3)}</td><td>{m.R2.toFixed(3)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </>
+  );
+}
+
+export function Assistant() {
+  const [question, setQuestion] = useState("");
+  const [reply, setReply] = useState(null);
+  const [status, setStatus] = useState("");
+  async function ask() {
+    setStatus("Searching the documents...");
+    setReply(null);
+    try {
+      setReply(await api("/chat", { question }));
+      setStatus("");
+    } catch (e) { setStatus(e.message); }
+  }
+  return (
+    <>
+      <h1>Ask about the game market</h1>
+      <div className="row">
+        <input className="wide" value={question} onChange={e => setQuestion(e.target.value)}
+          placeholder="What factors are associated with game sales?" />
+        <button disabled={question.trim().length < 3} onClick={ask}>Ask</button>
+      </div>
+      <p>{status}</p>
+      {reply && (
+        <>
+          <p className="answer">{reply.answer}</p>
+          <h2>Sources</h2>
+          <ul>{reply.sources.map(s => <li key={s.id}>[{s.id}] {s.file}: {s.snippet}</li>)}</ul>
+        </>
+      )}
+    </>
+  );
+}
+
+function Pick({ label }) {
+  const [name, setName] = useState("");
+  const { data } = useApi(`/games?search=${encodeURIComponent(name)}`);
+  const game = name.length > 1 ? data?.rows[0] : null;
+  const fields = ["Name", "Platform", "Year_of_Release", "Genre", "Publisher", "NA_Sales", "EU_Sales", "JP_Sales", "Global_Sales", "Critic_Score"];
+  return (
+    <section>
+      <input placeholder={label} value={name} onChange={e => setName(e.target.value)} />
+      {game && (
+        <table>
+          <tbody>{fields.map(f => <tr key={f}><th>{f.replaceAll("_", " ")}</th><td>{game[f] ?? "-"}</td></tr>)}</tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+export function Compare() {
+  return (
+    <>
+      <h1>Compare two games</h1>
+      <p>Each side shows the best-selling match for the name you type.</p>
+      <div className="two"><Pick label="First game" /><Pick label="Second game" /></div>
+    </>
+  );
+}
+
+export function About() {
+  return (
+    <>
+      <h1>About and methodology</h1>
+      <h2>Data</h2>
+      <p>Video Game Sales with Ratings from Kaggle. Sales are in millions of copies.</p>
+      <h2>Cleaning</h2>
+      <p>Removed rows without a name or genre and duplicates of name, platform and year. Converted text scores to numbers.</p>
+      <h2>Model</h2>
+      <p>Random Forest trained on releases up to 2012 and tested on later ones, compared with a median baseline.</p>
+      <h2>Limitations</h2>
+      <ul>
+        <li>The data ends in 2016.</li>
+        <li>Many games have no review scores.</li>
+        <li>Marketing budget is not included, so estimates are rough.</li>
+      </ul>
+    </>
+  );
+}

@@ -1,0 +1,17 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #f6f7fb; color: #1e1b4b; }
+nav { display: flex; flex-wrap: wrap; gap: 16px; padding: 14px 24px; background: #1e1b4b; color: #fff; }
+nav a { color: #c7d2fe; text-decoration: none; }
+nav a.active { color: #fff; border-bottom: 2px solid #818cf8; }
+main { max-width: 1000px; margin: auto; padding: 24px; }
+.cards, .row, .two { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 12px 0; }
+.cards div { flex: 1 1 180px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
+.cards strong { display: block; font-size: 28px; }
+.two { align-items: start; }
+.two section { flex: 1 1 300px; }
+label { display: flex; flex-direction: column; gap: 4px; }
+input, select, button { padding: 8px; font: inherit; max-width: 100%; }
+.wide { flex: 1 1 300px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
+.answer { white-space: pre-wrap; }
