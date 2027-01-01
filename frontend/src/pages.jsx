@@ -16,7 +16,7 @@ function useApi(path) {
 }
 
 function Status({ error }) {
-  return <p>{error ? `${error}. Check that the backend is running.` : "Loading..."}</p>;
+  return <p className="notice">{error ? `${error}. Check that the backend is running.` : "⏳ Waking the server, this can take a minute..."}</p>;
 }
 
 function Chart({ title, data, x, y, line }) {
@@ -27,7 +27,7 @@ function Chart({ title, data, x, y, line }) {
       <ResponsiveContainer width="100%" height={300}>
         <Box data={data}>
           <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey={x} {...(line ? {} : { interval: 0, angle: -35, textAnchor: "end", height: 110 })} />
+          <XAxis dataKey={x} {...(line ? {} : { interval: 0, angle: -35, textAnchor: "end", height: 150 })} />
           <YAxis />
           <Tooltip />
           {line ? <Line dataKey={y} stroke="#4f46e5" dot={false} /> : <Bar dataKey={y} fill="#4f46e5" />}
@@ -56,12 +56,13 @@ export function Overview() {
   if (!data) return <Status error={error} />;
   const topRegion = [...data.regions].sort((a, b) => b.sales - a.sales)[0];
   const labels = { games: "Games", sales: "Sales (million copies)", platforms: "Platforms", genres: "Genres" };
+  const icons = { games: "🎮", sales: "💿", platforms: "🕹️", genres: "🏷️" };
   return (
     <>
       <h1>Video game market overview</h1>
       <div className="cards">
         {Object.entries(data.kpis).map(([k, v]) => (
-          <div key={k}><span>{labels[k]}</span><strong>{v.toLocaleString()}</strong></div>
+          <div key={k}><span>{icons[k]} {labels[k]}</span><strong>{v.toLocaleString()}</strong></div>
         ))}
       </div>
       <h2>Key findings</h2>
@@ -195,6 +196,12 @@ export function Predict() {
   );
 }
 
+const examples = [
+  "What factors matter to players when choosing a game?",
+  "What are the total sales for the Sports genre?",
+  "What do ESRB age ratings mean?",
+];
+
 export function Assistant() {
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState(null);
@@ -214,6 +221,9 @@ export function Assistant() {
         <input className="wide" value={question} onChange={e => setQuestion(e.target.value)}
           placeholder="What factors are associated with game sales?" />
         <button disabled={question.trim().length < 3} onClick={ask}>Ask</button>
+      </div>
+      <div className="row">
+        {examples.map(q => <button key={q} className="chip" onClick={() => setQuestion(q)}>{q}</button>)}
       </div>
       <p>{status}</p>
       {reply && (

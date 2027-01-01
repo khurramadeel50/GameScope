@@ -39,3 +39,12 @@ th, td { border-bottom: 1px solid #ccc; padding: 8px; text-align: left; }
 .recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--label); }
 .recharts-cartesian-grid line { stroke: #d4d4e8; }
 .recharts-tooltip-label, .recharts-tooltip-item { color: var(--label) !important; font-weight: 700; }
+/* Overview only: it is the only page with KPI cards */
+body:has(.cards) {
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320' fill='none' stroke='%231e1b4b' stroke-opacity='0.11' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M40 90V75a40 40 0 0 1 80 0v15M40 80h14v30H40zM106 80h14v30h-14z'/%3E%3Cpath d='M200 110h80v22h-80zM240 110V65'/%3E%3Ccircle cx='240' cy='52' r='13'/%3E%3Cpath d='M55 200h50v25a25 25 0 0 1-50 0zM55 208H40q0 22 20 22M105 208h15q0 22-20 22M80 250v20M60 272h40'/%3E%3Crect x='205' y='205' width='65' height='65' rx='12'/%3E%3Cpath d='M222 222h.1M238 238h.1M254 254h.1'/%3E%3C/svg%3E") repeat fixed;
+}
+.cards div { border-top: 6px solid #4f46e5; transition: transform .2s, box-shadow .2s; }
+.cards div:hover { transform: translateY(-4px); box-shadow: 0 8px 18px rgb(0 0 0 / .15); }
+button.chip { background: #fff; color: #1e1b9b; border: 2px solid #4f46e5; border-radius: 20px; }
+.answer { background: #fff; padding: 16px; border-radius: 8px; border-left: 6px solid #4f46e5; }
+.notice { background: #fff; padding: 12px 16px; border-radius: 8px; }
