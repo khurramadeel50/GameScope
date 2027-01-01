@@ -48,3 +48,13 @@ body:has(.cards) {
 button.chip { background: #fff; color: #1e1b9b; border: 2px solid #4f46e5; border-radius: 20px; }
 .answer { background: #fff; padding: 16px; border-radius: 8px; border-left: 6px solid #4f46e5; }
 .notice { background: #fff; padding: 12px 16px; border-radius: 8px; }
+
+
+body:has(.two) {
+  background: linear-gradient(rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.15)),
+    url("/compare.svg") center / cover no-repeat fixed;
+}
+
+
+
+
