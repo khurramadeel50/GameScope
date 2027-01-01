@@ -57,4 +57,7 @@ body:has(.two) {
 
 
 
-
+/* Assistant page only: it is the only page with example chips */
+body:has(.chip) {
+  background: url("/assistant.svg") center / cover no-repeat fixed;
+}
