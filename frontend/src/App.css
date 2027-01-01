@@ -1,4 +1,4 @@
-:root { --bg: #ef4444; --text: #000; --accent: #111; }
+:root { --bg: #ffe0e0; --text: #111; --accent: #1e1b4b; --chart: #4f46e5; --label: #1e1b9b; }
 
 body {
   margin: 0;
@@ -6,7 +6,7 @@ body {
   font-family: system-ui, sans-serif;
   color: var(--text);
   /* game controller watermark */
-  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 130' fill='none' stroke='black' stroke-opacity='0.16' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M55 20H145C175 20 195 75 190 105C186 128 165 122 140 92H60C35 122 14 128 10 105C5 75 25 20 55 20Z'/%3E%3Cpath d='M55 42V72M40 57H70'/%3E%3Ccircle cx='145' cy='45' r='6'/%3E%3Ccircle cx='145' cy='69' r='6'/%3E%3Ccircle cx='133' cy='57' r='6'/%3E%3Ccircle cx='157' cy='57' r='6'/%3E%3C/svg%3E") no-repeat center / min(80vw, 700px) fixed;
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 130' fill='none' stroke='black' stroke-opacity='0.08' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M55 20H145C175 20 195 75 190 105C186 128 165 122 140 92H60C35 122 14 128 10 105C5 75 25 20 55 20Z'/%3E%3Cpath d='M55 42V72M40 57H70'/%3E%3Ccircle cx='145' cy='45' r='6'/%3E%3Ccircle cx='145' cy='69' r='6'/%3E%3Ccircle cx='133' cy='57' r='6'/%3E%3Ccircle cx='157' cy='57' r='6'/%3E%3C/svg%3E") no-repeat center / min(80vw, 700px) fixed;
 }
 
 h1, h2, h3, p, li, label, span { color: var(--text); }
@@ -32,8 +32,10 @@ th, td { border-bottom: 1px solid #ccc; padding: 8px; text-align: left; }
 .answer { white-space: pre-wrap; }
 
 /* chart colours */
-.recharts-bar-rectangle path { fill: var(--accent); }
-.recharts-line-curve { stroke: var(--accent); stroke-width: 2; }
-.recharts-cartesian-axis-tick-value { fill: var(--text); }
-.recharts-cartesian-grid line { stroke: rgba(0, 0, 0, 0.25); }
-.recharts-tooltip-label, .recharts-tooltip-item { color: var(--text) !important; }
+.recharts-wrapper { background: #fff; border-radius: 8px; }
+.recharts-bar-rectangle path { fill: var(--chart); }
+.recharts-line-curve { stroke: var(--chart); stroke-width: 3; }
+.recharts-cartesian-axis-tick-value { fill: var(--label); font-size: 14px; font-weight: 700; }
+.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--label); }
+.recharts-cartesian-grid line { stroke: #d4d4e8; }
+.recharts-tooltip-label, .recharts-tooltip-item { color: var(--label) !important; font-weight: 700; }
