@@ -238,13 +238,46 @@ export function Assistant() {
 }
 
 function Pick({ label }) {
-  const [name, setName] = useState("");
-  const { data } = useApi(`/games?search=${encodeURIComponent(name)}`);
-  const game = name.length > 1 ? data?.rows[0] : null;
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [list, setList] = useState({ rows: [], total: 0, loading: true });
+  const [game, setGame] = useState(null);
   const fields = ["Name", "Platform", "Year_of_Release", "Genre", "Publisher", "NA_Sales", "EU_Sales", "JP_Sales", "Global_Sales", "Critic_Score"];
+  const itemStyle = { display: "block", width: "100%", textAlign: "left", background: "#fff", color: "#111", border: 0, borderBottom: "1px solid #ddd", borderRadius: 0 };
+
+  // Fetch 20 matches at a time; page 2 onwards is added to the list
+  useEffect(() => {
+    let active = true;
+    setList(old => ({ ...old, loading: true }));
+    api(`/games?search=${encodeURIComponent(text)}&page=${page}`)
+      .then(d => active && setList(old => ({ rows: page === 1 ? d.rows : [...old.rows, ...d.rows], total: d.total, loading: false })))
+      .catch(() => active && setList({ rows: [], total: 0, loading: false }));
+    return () => { active = false; };
+  }, [text, page]);
+
   return (
-    <section>
-      <input placeholder={label} value={name} onChange={e => setName(e.target.value)} />
+    <section onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <input className="wide" style={{ width: "100%", boxSizing: "border-box" }} placeholder={label} value={text}
+        onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+        onChange={e => { setText(e.target.value); setPage(1); setOpen(true); }} />
+      {open && (
+        <div onMouseDown={e => e.preventDefault()}
+          style={{ maxHeight: 280, overflowY: "auto", background: "#fff", border: "1px solid #999" }}>
+          {list.rows.map((r, i) => (
+            <button key={i} style={itemStyle} onClick={() => { setGame(r); setOpen(false); }}>
+              {r.Name} ({r.Platform}, {r.Year_of_Release ?? "year unknown"})
+            </button>
+          ))}
+          {list.loading && <p style={{ padding: 8 }}>Loading...</p>}
+          {!list.loading && list.total === 0 && <p style={{ padding: 8 }}>No games found.</p>}
+          {!list.loading && list.rows.length < list.total && (
+            <button style={{ ...itemStyle, fontWeight: 700 }} onClick={() => setPage(page + 1)}>
+              Show more ({list.rows.length} of {list.total})
+            </button>
+          )}
+        </div>
+      )}
       {game && (
         <table>
           <tbody>{fields.map(f => <tr key={f}><th>{f.replaceAll("_", " ")}</th><td>{game[f] ?? "-"}</td></tr>)}</tbody>
@@ -258,7 +291,7 @@ export function Compare() {
   return (
     <>
       <h1>Compare two games</h1>
-      <p>Each side shows the best-selling match for the name you type.</p>
+      <p>Click a box to choose a game, or type a keyword to search.</p>
       <div className="two"><Pick label="First game" /><Pick label="Second game" /></div>
     </>
   );
