@@ -3,6 +3,7 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, R
 import { api } from "./api";
 import "./compare.css";
 import "./assistant.css";
+import "./explore.css";
 
 // Loads data from the backend whenever the path changes
 function useApi(path) {
@@ -78,48 +79,94 @@ export function Overview() {
   );
 }
 
+const genreIcons = { Action: "⚔️", Adventure: "🗺️", Fighting: "🥊", Misc: "🎲", Platform: "🍄", Puzzle: "🧩", Racing: "🏎️", "Role-Playing": "🧙", Shooter: "🎯", Simulation: "🛠️", Sports: "⚽", Strategy: "♟️" };
+
+function GameCards({ rows, start = 0 }) {
+  const top = Math.max(...rows.map(r => r.Global_Sales), 0.01);
+  return (
+    <div className="ex-grid">
+      {rows.map((r, i) => (
+        <div className="ex-card" key={i}>
+          <span className="ex-rank">#{start + i + 1}</span>
+          <div className="ex-icon">{genreIcons[r.Genre] ?? "🎮"}</div>
+          <b>{r.Name}</b>
+          <small>{r.Platform} · {r.Year_of_Release ?? "?"} · {r.Publisher}</small>
+          <div className="ex-bar"><i style={{ width: `${(r.Global_Sales / top) * 100}%` }} /></div>
+          <small>💿 {r.Global_Sales}M sold · ⭐ {r.Critic_Score ?? "-"}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const noFilters = { genre: "", platform: "", publisher: "", year: "" };
+
 export function Explore() {
   const options = useApi("/filters").data;
-  const [filters, setFilters] = useState({ genre: "", platform: "", publisher: "", year: "" });
+  const [filters, setFilters] = useState(noFilters);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("Global_Sales");
   const [page, setPage] = useState(1);
+  const [lucky, setLucky] = useState(null);
   const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
-  const summary = useApi(`/dashboard?${query}`).data;
+  const { data: summary, error } = useApi(`/dashboard?${query}`);
   const list = useApi(`/games?search=${encodeURIComponent(search)}&sort=${sort}&page=${page}`);
-  if (!options || !summary) return <Status error={list.error} />;
-  const select = (key, column) => (
-    <select value={filters[key]} onChange={e => setFilters({ ...filters, [key]: e.target.value })}>
-      <option value="">All {key}s</option>
+  if (!options || !summary) return <Status error={error || list.error} />;
+
+  const change = (key, value) => { setFilters({ ...filters, [key]: value }); setLucky(null); };
+  const select = (key, column, label) => (
+    <select value={filters[key]} onChange={e => change(key, e.target.value)}>
+      <option value="">{label}</option>
       {options[column].map(o => <option key={o}>{o}</option>)}
     </select>
   );
+  const surprise = () => setLucky(summary.top_games[Math.floor(Math.random() * summary.top_games.length)]);
+
   return (
     <>
-      <h1>Explore the data</h1>
-      <div className="row">
-        {select("genre", "Genre")}{select("platform", "Platform")}
-        {select("publisher", "Publisher")}{select("year", "Year_of_Release")}
+      <div className="ex-hero">
+        <h1>🗺️ Game Library</h1>
+        <p>Pick a vibe, filter the loot and find your next favourite.</p>
+        <div className="ex-stats">
+          <div><b>{summary.kpis.games.toLocaleString()}</b>games</div>
+          <div><b>{summary.kpis.sales.toLocaleString()}M</b>copies sold</div>
+          <div><b>{summary.kpis.platforms}</b>platforms</div>
+        </div>
       </div>
-      <p>{summary.kpis.games} games, {summary.kpis.sales} million copies</p>
-      <h2>Top games for these filters</h2>
-      {summary.top_games.length ? <Table rows={summary.top_games} /> : <p>No games match. Change a filter.</p>}
-      <h2>Search all games</h2>
+      <div className="ex-genres">
+        {["", ...options.Genre].map(g => (
+          <button key={g} className={filters.genre === g ? "on" : ""} onClick={() => change("genre", g)}>
+            {g ? `${genreIcons[g] ?? "🎮"} ${g}` : "🌟 All"}
+          </button>
+        ))}
+      </div>
       <div className="row">
-        <input placeholder="Game name" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+        {select("platform", "Platform", "All platforms")}
+        {select("publisher", "Publisher", "All publishers")}
+        {select("year", "Year_of_Release", "All years")}
+        <button onClick={() => { setFilters(noFilters); setLucky(null); }}>Reset 🔄</button>
+        <button disabled={!summary.top_games.length} onClick={surprise}>Surprise me 🎲</button>
+      </div>
+      {lucky && <div className="ex-lucky">🎁 Your pick: <b>{lucky.Name}</b> ({lucky.Platform})</div>}
+      <h2>🏆 Top games for these filters</h2>
+      {summary.top_games.length ? <GameCards rows={summary.top_games} /> : <p>No games match. Try another filter.</p>}
+      <h2>🔍 Search all games</h2>
+      <div className="row">
+        <input className="wide" placeholder="Type a game name..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         <select value={sort} onChange={e => { setSort(e.target.value); setPage(1); }}>
           <option value="Global_Sales">Sort by sales</option>
           <option value="Year_of_Release">Sort by year</option>
           <option value="Critic_Score">Sort by critic score</option>
         </select>
       </div>
+      <p>The filters above don’t apply to this search.</p>
       {list.data && (
         <>
-          <Table rows={list.data.rows} />
+          <GameCards rows={list.data.rows} start={(page - 1) * 20} />
           <div className="row">
-            <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <button disabled={page === 1} onClick={() => setPage(page - 1)}>⬅ Previous</button>
             <span>Page {page} of {Math.max(1, Math.ceil(list.data.total / 20))}</span>
-            <button disabled={page * 20 >= list.data.total} onClick={() => setPage(page + 1)}>Next</button>
+            <button disabled={page * 20 >= list.data.total} onClick={() => setPage(page + 1)}>Next ➡</button>
           </div>
         </>
       )}

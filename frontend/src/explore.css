@@ -1,0 +1,14 @@
+.ex-hero { padding: 24px; text-align: center; border-radius: 18px; border: 2px solid #ff2e97; background: linear-gradient(120deg, #0e7490, #4c1d95); box-shadow: 0 0 22px rgb(255 46 151 / 0.4); }
+.ex-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+.ex-stats b { display: block; font: 900 26px Orbitron, sans-serif; color: #22d3ee; }
+.ex-genres { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.ex-genres button { background: transparent; border: 2px solid #8b5cf6; border-radius: 20px; }
+.ex-genres button.on { background: linear-gradient(90deg, #8b5cf6, #ff2e97); border-color: transparent; }
+.ex-lucky { padding: 16px; border-radius: 14px; text-align: center; font-size: 22px; color: #111; background: linear-gradient(90deg, #facc15, #fb923c); }
+.ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.ex-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; border: 2px solid #8b5cf6; background: rgb(22 18 56 / 0.92); transition: .2s; }
+.ex-card:hover { transform: translateY(-6px); border-color: #22d3ee; box-shadow: 0 0 20px #22d3ee; }
+.ex-rank { position: absolute; top: 10px; right: 12px; font: 900 15px Orbitron, sans-serif; color: #facc15; }
+.ex-icon { font-size: 40px; }
+.ex-bar { margin-top: auto; height: 8px; border-radius: 6px; overflow: hidden; background: rgb(139 92 246 / 0.25); }
+.ex-bar i { display: block; height: 100%; background: linear-gradient(90deg, #22d3ee, #ff2e97); }
