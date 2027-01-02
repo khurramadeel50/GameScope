@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
 import { api } from "./api";
 import "./compare.css";
+import "./assistant.css";
 
 // Loads data from the backend whenever the path changes
 function useApi(path) {
@@ -197,43 +198,71 @@ export function Predict() {
   );
 }
 
-const examples = [
-  "What factors matter to players when choosing a game?",
-  "What are the total sales for the Sports genre?",
-  "What do ESRB age ratings mean?",
+const topics = [
+  ["📈", "Sales factors", "What factors matter to players when choosing a game?"],
+  ["⚽", "Genre numbers", "What are the total sales for the Sports genre?"],
+  ["🔞", "Age ratings", "What do ESRB age ratings mean?"],
+  ["🕹️", "Consoles", "What is a video game console?"],
+  ["🧩", "Genres", "How are video games grouped into genres?"],
+  ["🏭", "Industry", "How does the video game industry work?"],
 ];
 
 export function Assistant() {
   const [question, setQuestion] = useState("");
-  const [reply, setReply] = useState(null);
-  const [status, setStatus] = useState("");
+  const [chats, setChats] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
   async function ask() {
-    setStatus("Searching the documents...");
-    setReply(null);
+    const q = question.trim();
+    if (q.length < 3 || busy) return;
+    setBusy(true);
+    setError("");
     try {
-      setReply(await api("/chat", { question }));
-      setStatus("");
-    } catch (e) { setStatus(e.message); }
+      const reply = await api("/chat", { question: q });
+      setChats(old => [{ question: q, ...reply }, ...old]); // newest first
+      setQuestion("");
+    } catch (e) { setError(e.message); }
+    setBusy(false);
   }
+
   return (
     <>
-      <h1>Ask about the game market</h1>
-      <div className="row">
-        <input className="wide" value={question} onChange={e => setQuestion(e.target.value)}
-          placeholder="What factors are associated with game sales?" />
-        <button disabled={question.trim().length < 3} onClick={ask}>Ask</button>
+      <div className="bot-hero">
+        <div className="bot">🤖</div>
+        <h1>Ask GameBot</h1>
+        <p>Your gaming-market sidekick. Answers come with sources.</p>
       </div>
       <div className="row">
-        {examples.map(q => <button key={q} className="chip" onClick={() => setQuestion(q)}>{q}</button>)}
+        <input className="wide" value={question} placeholder="Ask anything about the game market..."
+          onChange={e => setQuestion(e.target.value)} onKeyDown={e => e.key === "Enter" && ask()} />
+        <button disabled={busy || question.trim().length < 3} onClick={ask}>{busy ? "Thinking..." : "Ask 🚀"}</button>
       </div>
-      <p>{status}</p>
-      {reply && (
-        <>
-          <p className="answer">{reply.answer}</p>
-          <h2>Sources</h2>
-          <ul>{reply.sources.map(s => <li key={s.id}>[{s.id}] {s.file}: {s.snippet}</li>)}</ul>
-        </>
-      )}
+      {error && <p className="notice">{error}</p>}
+      {chats.map((c, i) => (
+        <div key={chats.length - i}>
+          <p className="asked">🧑‍💻 {c.question}</p>
+          <div className="answer">🤖 {c.answer}
+            <details><summary>Sources ({c.sources.length})</summary>
+              <ul>{c.sources.map(x => <li key={x.id}>[{x.id}] {x.file}: {x.snippet}</li>)}</ul>
+            </details>
+          </div>
+        </div>
+      ))}
+      <h2>Not sure what to ask? Tap a topic</h2>
+      <div className="topics">
+        {topics.map(([icon, title, q]) => (
+          <button key={title} className="chip" onClick={() => setQuestion(q)}>
+            <i>{icon}</i><b>{title}</b><small>{q}</small>
+          </button>
+        ))}
+      </div>
+      <h2>How GameBot works</h2>
+      <div className="steps">
+        <div>1️⃣ You ask a question</div>
+        <div>2️⃣ FAISS finds matching document parts</div>
+        <div>3️⃣ Gemini answers using them</div>
+      </div>
     </>
   );
 }

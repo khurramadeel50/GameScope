@@ -1,0 +1,12 @@
+.bot-hero { padding: 20px; border-radius: 18px; border: 2px solid #22d3ee; background: linear-gradient(120deg, #312e81, #831843); box-shadow: 0 0 22px rgb(34 211 238 / 0.4); }
+.bot { font-size: 70px; line-height: 1.2; animation: float 1.6s ease-in-out infinite alternate; }
+@keyframes float { to { transform: translateY(-10px); } }
+.asked { margin: 18px 0 8px auto; width: fit-content; max-width: 80%; padding: 8px 16px; border-radius: 16px 16px 0 16px; background: #6d28d9; color: #fff; }
+.answer details { margin-top: 10px; }
+.answer summary { cursor: pointer; color: #22d3ee; font-weight: 700; }
+.topics, .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.topics button.chip { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; background: rgb(22 18 56 / 0.9); transition: .2s; }
+.topics button.chip:hover { transform: translateY(-5px); }
+.topics i { font-size: 30px; font-style: normal; }
+.topics small { font-size: 14px; opacity: .8; }
+.steps div { padding: 16px; border-radius: 12px; border: 1px dashed #8b5cf6; background: rgb(22 18 56 / 0.8); }
