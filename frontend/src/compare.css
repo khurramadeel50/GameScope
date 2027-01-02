@@ -1,0 +1,19 @@
+.vs { align-self: center; font: 900 34px Orbitron, sans-serif; width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #8b5cf6, #ff2e97); box-shadow: 0 0 30px #ff2e97; animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.12) rotate(-6deg); } }
+.fighter { margin-top: 12px; padding: 20px; min-height: 140px; text-align: center; border: 2px solid #22d3ee; border-radius: 18px; background: rgb(22 18 56 / 0.9); box-shadow: 0 0 18px rgb(34 211 238 / 0.45); }
+.two section:last-child .fighter { border-color: #ff2e97; box-shadow: 0 0 18px rgb(255 46 151 / 0.45); }
+.fighter span { display: inline-block; margin: 4px; padding: 2px 12px; border-radius: 20px; background: #312e81; color: #fff; }
+.fighter.empty { border-style: dashed; font-size: 22px; }
+.winner { margin: 20px 0; padding: 16px; text-align: center; font: 900 20px Orbitron, sans-serif; color: #111; border-radius: 16px; background: linear-gradient(90deg, #facc15, #fb923c); }
+.stat { display: grid; grid-template-columns: 52px 1fr 120px 1fr 52px; gap: 8px; align-items: center; margin: 10px 0; text-align: center; }
+.stat span { font-size: 14px; }
+.track { display: flex; height: 16px; border-radius: 10px; overflow: hidden; background: rgb(139 92 246 / 0.25); }
+.track.left { justify-content: flex-end; }
+.track i { background: #ff2e97; transition: width .6s; }
+.track.left i { background: #22d3ee; }
+@media (max-width: 600px) { .stat { grid-template-columns: 40px 1fr 80px 1fr 40px; } }
+.about-game { margin-top: 12px; text-align: left; font-size: 16px; }
+.about-game p { margin: 6px 0; }
+
+.about-game { background: #fff1f3; border-radius: 12px; padding: 10px 14px; }
+.two .about-game p { color: #722f37; font-weight: 700; }

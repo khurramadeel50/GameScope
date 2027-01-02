@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
 import { api } from "./api";
+import "./compare.css";
 
 // Loads data from the backend whenever the path changes
 function useApi(path) {
@@ -237,13 +238,31 @@ export function Assistant() {
   );
 }
 
-function Pick({ label }) {
+const ageRatings = { E: "Everyone", "E10+": "Everyone 10+", T: "Teen", M: "Mature 17+", AO: "Adults only", EC: "Early childhood", RP: "Rating pending" };
+
+// Short description built only from values in the dataset
+function GameSummary({ game }) {
+  const { Critic_Score: critic, User_Score: user } = game;
+  const vibe = critic == null ? "No critic score on record." :
+    critic >= 90 ? "Critics called it a masterpiece tier game 🔥" :
+    critic >= 75 ? "Critics were mostly positive 👍" :
+    critic >= 50 ? "Critics had mixed feelings 😐" : "Critics were not impressed 👎";
+  return (
+    <div className="about-game">
+      <p>{game.Name} is a {game.Genre} game published by {game.Publisher}{game.Developer ? ` and developed by ${game.Developer}` : ""}. It sold {game.Global_Sales} million copies on {game.Platform}.</p>
+      <p>🔞 Age rating: {ageRatings[game.Rating] ?? "Not listed"}</p>
+      <p>📝 Critics: {critic == null ? "no data" : `${critic}/100 from ${game.Critic_Count ?? "?"} reviews`}</p>
+      <p>👥 Players: {user == null ? "no data" : `${user}/10 from ${game.User_Count ?? "?"} ratings`}</p>
+      <p><b>{vibe}</b></p>
+    </div>
+  );
+}
+
+function Pick({ label, game, setGame }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [list, setList] = useState({ rows: [], total: 0, loading: true });
-  const [game, setGame] = useState(null);
-  const fields = ["Name", "Platform", "Year_of_Release", "Genre", "Publisher", "NA_Sales", "EU_Sales", "JP_Sales", "Global_Sales", "Critic_Score"];
   const itemStyle = { display: "block", width: "100%", textAlign: "left", background: "#fff", color: "#111", border: 0, borderBottom: "1px solid #ddd", borderRadius: 0 };
 
   // Fetch 20 matches at a time; page 2 onwards is added to the list
@@ -278,21 +297,81 @@ function Pick({ label }) {
           )}
         </div>
       )}
-      {game && (
-        <table>
-          <tbody>{fields.map(f => <tr key={f}><th>{f.replaceAll("_", " ")}</th><td>{game[f] ?? "-"}</td></tr>)}</tbody>
-        </table>
-      )}
+      {game ? (
+        <div className="fighter">
+          <h2>{game.Name}</h2>
+          <span>{game.Platform}</span><span>{game.Year_of_Release ?? "?"}</span>
+          <span>{game.Genre}</span><span>{game.Publisher}</span>
+          <GameSummary game={game} />
+        </div>
+      ) : <div className="fighter empty">❓<br />Waiting for your pick...</div>}
     </section>
   );
 }
 
+const matchups = [
+  ["🔥 GTA vs COD", "Grand Theft Auto V", "Call of Duty: Black Ops"],
+  ["🍄 Mario vs Pokemon", "Mario Kart Wii", "Pokemon Red"],
+  ["⚽ FIFA 15 vs FIFA 16", "FIFA 15", "FIFA 16"],
+  ["🧱 Minecraft vs Tetris", "Minecraft", "Tetris"],
+];
+
+const stats = [
+  ["🌍 Global sales (M)", "Global_Sales"],
+  ["🗽 North America (M)", "NA_Sales"],
+  ["🏰 Europe (M)", "EU_Sales"],
+  ["🗾 Japan (M)", "JP_Sales"],
+  ["⭐ Critic score", "Critic_Score"],
+];
+
 export function Compare() {
+  const [first, setFirst] = useState(null);
+  const [second, setSecond] = useState(null);
+
+  // Load both games of a ready-made matchup (best-selling version of each)
+  async function quick(a, b) {
+    const find = async name => (await api(`/games?search=${encodeURIComponent(name)}`)).rows[0];
+    try {
+      const [x, y] = await Promise.all([find(a), find(b)]);
+      setFirst(x); setSecond(y);
+    } catch { /* backend asleep: try again */ }
+  }
+
+  const winner = first && second && first.Global_Sales !== second.Global_Sales
+    ? (first.Global_Sales > second.Global_Sales ? first : second) : null;
+
   return (
     <>
-      <h1>Compare two games</h1>
-      <p>Click a box to choose a game, or type a keyword to search.</p>
-      <div className="two"><Pick label="First game" /><Pick label="Second game" /></div>
+      <h1>Game Battle ⚔️</h1>
+      <p>Pick two games and see who ate. No cap, just sales data.</p>
+      <div className="row">
+        {matchups.map(([label, a, b]) => <button key={label} onClick={() => quick(a, b)}>{label}</button>)}
+      </div>
+      <div className="two">
+        <Pick label="🎮 Player 1: choose a game" game={first} setGame={setFirst} />
+        <div className="vs">VS</div>
+        <Pick label="🕹️ Player 2: choose a game" game={second} setGame={setSecond} />
+      </div>
+      {first && second && (
+        <>
+          <div className="winner">
+            {winner ? `👑 ${winner.Name} (${winner.Platform}) takes the W on global sales` : "🤝 It's a tie on global sales"}
+          </div>
+          {stats.map(([label, key]) => {
+            const x = first[key], y = second[key];
+            const top = Math.max(x ?? 0, y ?? 0) || 1;
+            return (
+              <div className="stat" key={key}>
+                <b>{x ?? "-"}</b>
+                <div className="track left"><i style={{ width: `${((x ?? 0) / top) * 100}%` }} /></div>
+                <span>{label}</span>
+                <div className="track"><i style={{ width: `${((y ?? 0) / top) * 100}%` }} /></div>
+                <b>{y ?? "-"}</b>
+              </div>
+            );
+          })}
+        </>
+      )}
     </>
   );
 }
